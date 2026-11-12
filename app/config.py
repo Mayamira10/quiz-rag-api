@@ -6,7 +6,7 @@ class Settings(BaseSettings):
 
     llm_provider: str = ""
     llm_model: str = ""
-    llm_api_key: str = ""
+    groq_api_key: str = ""
 
     embedding_model: str = "paraphrase-multilingual-MiniLM-L12-v2"
     chroma_dir: str = "data/vectorstore"

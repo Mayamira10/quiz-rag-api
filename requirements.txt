@@ -53,3 +53,5 @@ scikit-learn
 # Testing
 pytest
 httpx
+
+langchain-groq
