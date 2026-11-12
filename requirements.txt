@@ -1,0 +1,55 @@
+
+# Backend API
+fastapi
+uvicorn[standard]
+python-multipart
+
+# Configuration
+pydantic
+pydantic-settings
+python-dotenv
+
+# Document processing
+pypdf
+python-docx
+python-pptx
+unstructured
+
+# RAG - LangChain
+langchain
+langchain-core
+langchain-community
+langchain-text-splitters
+langgraph
+
+# Embeddings and reranking
+sentence-transformers
+torch
+
+# Vector Database
+qdrant-client
+langchain-qdrant
+
+# LLM - Groq
+langchain-groq
+
+# Database
+sqlalchemy
+psycopg2-binary
+
+# Structured output and validation
+jsonschema
+
+# MCP
+mcp
+
+# Evaluation
+ragas
+datasets
+pandas
+numpy
+scikit-learn
+
+# Testing
+pytest
+httpx
