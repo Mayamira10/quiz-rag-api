@@ -8,12 +8,12 @@ class Settings(BaseSettings):
     llm_model: str = ""
     groq_api_key: str = ""
 
-    embedding_model: str = "paraphrase-multilingual-MiniLM-L12-v2"
+    embedding_model: str = "intfloat/multilingual-e5-small"
     chroma_dir: str = "data/vectorstore"
     raw_data_dir: str = "data/raw"
 
-    chunk_size: int = 800
-    chunk_overlap: int = 120
+    chunk_size: int = 1000
+    chunk_overlap: int = 150
     retrieval_k: int = 20
     rerank_top_n: int = 6
     questions_per_chapter: int = 10
