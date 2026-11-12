@@ -17,6 +17,13 @@ class Settings(BaseSettings):
     retrieval_k: int = 20
     rerank_top_n: int = 6
     questions_per_chapter: int = 10
+    
+    reranker_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+    use_reranker: bool = True
+    
+    min_rerank_score: float = 0.0
+    max_vector_distance: float = 0.17
 
 
 settings = Settings()
+NO_ANSWER_MESSAGE = "Je ne trouve pas cette information dans les documents fournis."
