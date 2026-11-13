@@ -5,7 +5,13 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     llm_provider: str = ""
-    llm_model: str = ""
+   #new
+    llm_model: str = "openai/gpt-oss-120b"
+    llm_temperature: float = 0.3
+    max_context_chars: int = 14000      # ≈ 4000 tokens de cours envoyés au LLM
+    max_generation_attempts: int = 3
+    min_doc_chars: int = 1500 
+    #new
     groq_api_key: str = ""
 
     embedding_model: str = "intfloat/multilingual-e5-small"
