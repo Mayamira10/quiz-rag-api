@@ -9,8 +9,9 @@ class Settings(BaseSettings):
     llm_model: str = "openai/gpt-oss-120b"
     llm_temperature: float = 0.3
     max_context_chars: int = 14000      # ≈ 4000 tokens de cours envoyés au LLM
-    max_generation_attempts: int = 3
+    max_generation_attempts: int = 4
     min_doc_chars: int = 1500 
+   
     #new
     groq_api_key: str = ""
 
@@ -29,7 +30,9 @@ class Settings(BaseSettings):
     
     min_rerank_score: float = 0.0
     max_vector_distance: float = 0.17
-
+    
+    judge_model: str = "openai/gpt-oss-20b"
+    benchmark_dir: str = "data/benchmark"
 
 settings = Settings()
 NO_ANSWER_MESSAGE = "Je ne trouve pas cette information dans les documents fournis."
