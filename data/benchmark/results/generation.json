@@ -1,0 +1,118 @@
+{
+  "judge_model": "openai/gpt-oss-20b",
+  "n_docs": 14,
+  "n_ok": 2,
+  "n_questions": 20,
+  "avg_seconds": 8.642857142857142,
+  "solver_agreement": 0.95,
+  "none_rate": 0.0,
+  "format_ok": 1.0,
+  "letters": {
+    "C": 6,
+    "D": 3,
+    "A": 6,
+    "B": 5
+  },
+  "levels": {
+    "easy": 8,
+    "medium": 8,
+    "hard": 4
+  },
+  "per_doc": [
+    {
+      "doc_id": "AWS/AWS-CHAP1-INTRO",
+      "status": "ok",
+      "n_questions": 10,
+      "seconds": 49.2,
+      "solver_agreement": 0.9
+    },
+    {
+      "doc_id": "AWS/AWS-CHAP2-EC2",
+      "status": "ok",
+      "n_questions": 10,
+      "seconds": 66.1,
+      "solver_agreement": 1.0
+    },
+    {
+      "doc_id": "AWS/AWS-CHAP3-ELB-ASG",
+      "status": "error",
+      "n_questions": 0,
+      "seconds": 0.6
+    },
+    {
+      "doc_id": "AWS/AWS-CHAP4-S3",
+      "status": "error",
+      "n_questions": 0,
+      "seconds": 0.5
+    },
+    {
+      "doc_id": "AWS/AWS-CHAP5-DATABASES",
+      "status": "error",
+      "n_questions": 0,
+      "seconds": 0.6
+    },
+    {
+      "doc_id": "AWS/AWS-CHAP6-VPC",
+      "status": "error",
+      "n_questions": 0,
+      "seconds": 0.5
+    },
+    {
+      "doc_id": "MLops/chapitre1_architectureMLOps",
+      "status": "error",
+      "n_questions": 0,
+      "seconds": 0.4
+    },
+    {
+      "doc_id": "MLops/cours_mlflow_part1",
+      "status": "error",
+      "n_questions": 0,
+      "seconds": 0.5
+    },
+    {
+      "doc_id": "MLops/versioning_chapitre_fr_V1",
+      "status": "error",
+      "n_questions": 0,
+      "seconds": 0.4
+    },
+    {
+      "doc_id": "deep-learning/Chapitre_3_VAEs",
+      "status": "error",
+      "n_questions": 0,
+      "seconds": 0.5
+    },
+    {
+      "doc_id": "deep-learning/Slides_TransferLearning_vs_FineTuning",
+      "status": "error",
+      "n_questions": 0,
+      "seconds": 0.4
+    },
+    {
+      "doc_id": "serie-temporelle/Modèles ARCH et GARCH  chap 3",
+      "status": "error",
+      "n_questions": 0,
+      "seconds": 0.4
+    },
+    {
+      "doc_id": "serie-temporelle/SARIMA_SARIMAX_Dynamic_Models_chap1_ameliore",
+      "status": "error",
+      "n_questions": 0,
+      "seconds": 0.5
+    },
+    {
+      "doc_id": "serie-temporelle/VAR_et_Extensions chap 2",
+      "status": "error",
+      "n_questions": 0,
+      "seconds": 0.4
+    }
+  ],
+  "flagged": [
+    {
+      "doc_id": "AWS/AWS-CHAP1-INTRO",
+      "question": "Quelle est une des cinq caractéristiques du cloud computing ?",
+      "key": "A",
+      "solver": "B",
+      "citation": "p.14-19"
+    }
+  ]
+}
