@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 
-
+#classe définit les informations que l'utilisateur doit envoyer à l'API pour demander un quiz.
 class QuizRequest(BaseModel):
     prompt: str = Field(
         min_length=3,
@@ -14,7 +14,7 @@ class QuizRequest(BaseModel):
     )
     n_questions: int = Field(default=10, ge=1, le=20)
 
-
+#Cette classe définit les informations retournées pour chaque document disponible dans notre système.
 class DocumentInfo(BaseModel):
     doc_id: str
     course: str

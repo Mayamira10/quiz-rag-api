@@ -30,7 +30,8 @@ def _write_report():
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("retrieval")
+    rp = sub.add_parser("retrieval")
+    rp.add_argument("--no-judge", action="store_true", help="sans context precision (aucun appel LLM)")
     g = sub.add_parser("generation")
     g.add_argument("--limit", type=int, default=None, help="nombre de chapitres testes")
     g.add_argument("-n", type=int, default=10, help="questions par chapitre")
@@ -43,7 +44,7 @@ def main():
 
         items = load_items(BENCH / "benchmark.jsonl")
         print(f"{len(items)} questions chargees", flush=True)
-        _save("retrieval", run_retrieval_eval(items))
+        _save("retrieval", run_retrieval_eval(items, judge=not args.no_judge))
         _write_report()
     elif args.cmd == "generation":
         from app.evaluation.dataset import eligible_doc_ids

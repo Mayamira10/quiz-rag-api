@@ -1,10 +1,13 @@
 from app.config import settings
 from app.evaluation import metrics as M
 from app.evaluation.dataset import BenchItem
+from app.evaluation.judge_metrics import ContextVerdicts, context_precision
+from app.evaluation.llm_utils import structured_llm
 from app.retrieval.reranker import rerank
 from app.retrieval.store import get_vectorstore
 
 TOP_VOTE = 6  # nombre de passages utilisés pour deviner le chapitre (comme resolve_chapter)
+K_VALUES = (1, 3, 5, 6)  # 6 = rerank_top_n, ce que reçoit réellement l'application
 
 
 def _passage_ok(item: BenchItem, m: dict) -> bool:
@@ -17,9 +20,15 @@ def _passage_ok(item: BenchItem, m: dict) -> bool:
 
 def _summarize(records, key):
     p_ranks, d_ranks, routed = [], [], []
+    precision = {k: [] for k in K_VALUES}
+    recall = {k: [] for k in K_VALUES}
     for r in records:
         metas, item = r[f"metas_{key}"], r["item"]
-        p_ranks.append(M.first_rank([_passage_ok(item, m) for m in metas]))
+        flags = [_passage_ok(item, m) for m in metas]
+        for k in K_VALUES:
+            precision[k].append(M.precision_at_k(flags, k))
+            recall[k].append(M.recall_at_k(flags, r["n_relevant"], k))
+        p_ranks.append(M.first_rank(flags))
         d_ranks.append(M.first_rank([m["doc_id"] == item.doc_id for m in metas]))
         routed.append(M.majority_doc([m["doc_id"] for m in metas[:TOP_VOTE]]) == item.doc_id)
     return {
@@ -29,12 +38,42 @@ def _summarize(records, key):
         "mrr": M.mrr(p_ranks),
         "doc_hit@1": M.hit_at_k(d_ranks, 1),
         "chapter_resolution": sum(routed) / len(routed),
+        **{f"precision@{k}": M.mean(precision[k]) for k in K_VALUES},
+        **{f"recall@{k}": M.mean(recall[k]) for k in K_VALUES},
     }
 
 
-def run_retrieval_eval(items: list[BenchItem]) -> dict:
+def _judge_context(records) -> dict:
+    judge = structured_llm(ContextVerdicts, model=settings.judge_model)
+    top = settings.rerank_top_n
+    scores = {"vector": [], "rerank": []}
+    for n, r in enumerate(records, 1):
+        item = r["item"]
+        try:
+            res = context_precision(
+                judge,
+                item.question,
+                item.reference_answer,
+                {"vector": r["docs_vector"][:top], "rerank": r["docs_rerank"][:top]},
+            )
+        except Exception as e:
+            print(f"  juge : {item.id} ignorée ({type(e).__name__})", flush=True)
+            continue
+        for name, value in res.items():
+            scores[name].append(value)
+        if n % 10 == 0:
+            print(f"  juge : {n}/{len(records)}", flush=True)
+    return {
+        "vector": M.mean(scores["vector"]),
+        "rerank": M.mean(scores["rerank"]),
+        "n_judged": len(scores["rerank"]),
+    }
+
+
+def run_retrieval_eval(items: list[BenchItem], judge: bool = True) -> dict:
     pool = settings.retrieval_k
     vs = get_vectorstore()
+    all_metas = vs.get(include=["metadatas"])["metadatas"]  # pour compter les pertinents
     records = []
     for n, item in enumerate(items, 1):
         results = vs.similarity_search_with_score(item.question, k=pool)
@@ -43,6 +82,9 @@ def run_retrieval_eval(items: list[BenchItem]) -> dict:
         records.append(
             {
                 "item": item,
+                "n_relevant": sum(_passage_ok(item, m) for m in all_metas) if item.in_scope else 0,
+                "docs_vector": docs,
+                "docs_rerank": [d for d, _ in ranked],
                 "metas_vector": [d.metadata for d in docs],
                 "metas_rerank": [d.metadata for d, _ in ranked],
                 "top_distance": results[0][1],
@@ -79,7 +121,12 @@ def run_retrieval_eval(items: list[BenchItem]) -> dict:
                 }
             )
 
+    context = _judge_context([r for r in inscope if r["item"].reference_answer]) if judge else None
+
     return {
+        "context_precision": context,
+        "top_n": settings.rerank_top_n,
+        "k_values": list(K_VALUES),
         "pool": pool,
         "n_in_scope": len(inscope),
         "n_out_of_scope": len(offscope),

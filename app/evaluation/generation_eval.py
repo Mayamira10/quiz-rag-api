@@ -5,6 +5,8 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.config import settings
+from app.evaluation.judge_metrics import QcmVerdicts, judge_qcm
+from app.evaluation.metrics import mean
 from app.evaluation.llm_utils import invoke_with_retry, structured_llm
 from app.generation.graph import generate_quiz
 from app.retrieval.retriever import get_chapter_chunks, list_documents
@@ -27,13 +29,10 @@ class SolverBatch(BaseModel):
 
 
 def _passage(citation, cache: dict) -> str:
+    """Le chunk exact que le générateur a cité."""
     if citation.doc_id not in cache:
         cache[citation.doc_id] = get_chapter_chunks(citation.doc_id)
-    chunks = cache[citation.doc_id]
-    span = (citation.page_start, citation.page_end)
-    exact = [c for c in chunks if (c.page_start, c.page_end) == span]
-    sel = exact or [c for c in chunks if c.page_start <= span[1] and c.page_end >= span[0]]
-    return "\n".join(c.text for c in sel)[:1500]
+    return next(c.text for c in cache[citation.doc_id] if c.chunk_id == citation.chunk_id)
 
 
 def _format(batch) -> str:
@@ -57,8 +56,10 @@ def _solve(solver, items) -> dict:
 def run_generation_eval(doc_ids: list[str], n_questions: int = 10) -> dict:
     solver = structured_llm(SolverBatch, model=settings.judge_model)
     docs = {d["doc_id"]: d for d in list_documents()}
+    judge = structured_llm(QcmVerdicts, model=settings.judge_model)
     cache: dict = {}
-    per_doc, flagged = [], []
+    per_doc, flagged, unfaithful = [], [], []
+    faith, relevancy = [], []
     n_q = agree = none = fmt_ok = 0
     letters, levels = Counter(), Counter()
 
@@ -84,8 +85,17 @@ def run_generation_eval(doc_ids: list[str], n_questions: int = 10) -> dict:
         if result.questions:
             passages = [_passage(q.citation, cache) for q in result.questions]
             answers = _solve(solver, list(zip(result.questions, passages)))
+            verdicts = judge_qcm(judge, list(zip(result.questions, passages)))
             d_agree = 0
             for q in result.questions:
+                v = verdicts.get(q.id)
+                if v:
+                    faith.append(v["faithfulness"])
+                    relevancy.append(v["answer_relevancy"])
+                    if v["unsupported"]:
+                        unfaithful.append(
+                            {"doc_id": doc_id, "question": q.question, "claims": v["unsupported"]}
+                        )
                 got = answers.get(q.id, "NONE")
                 ok = got == q.correct_answer
                 n_q += 1
@@ -108,6 +118,9 @@ def run_generation_eval(doc_ids: list[str], n_questions: int = 10) -> dict:
                         }
                     )
             entry["solver_agreement"] = d_agree / len(result.questions)
+            got_v = [verdicts[q.id] for q in result.questions if q.id in verdicts]
+            entry["faithfulness"] = mean([v["faithfulness"] for v in got_v])
+            entry["answer_relevancy"] = mean([v["answer_relevancy"] for v in got_v])
         per_doc.append(entry)
         time.sleep(2)
 
@@ -125,4 +138,8 @@ def run_generation_eval(doc_ids: list[str], n_questions: int = 10) -> dict:
         "levels": dict(levels),
         "per_doc": per_doc,
         "flagged": flagged,
+        "faithfulness": mean(faith),
+        "answer_relevancy": mean(relevancy),
+        "n_judged": len(relevancy),
+        "unfaithful": unfaithful,
     }

@@ -21,7 +21,7 @@ class Settings(BaseSettings):
 
     chunk_size: int = 1000
     chunk_overlap: int = 150
-    retrieval_k: int = 20
+    retrieval_k: int = 20 #
     rerank_top_n: int = 6
     questions_per_chapter: int = 10
     

@@ -47,4 +47,3 @@ def test_finalize_keeps_correct_answer_after_shuffle():
     q = result.questions[0]
     assert result.status == "ok"
     assert q.options[q.correct_answer] == "deux"
-    

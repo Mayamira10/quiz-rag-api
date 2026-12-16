@@ -1,3 +1,4 @@
+#donne pdf , nre caractre, nbre page
 from collections import defaultdict
 
 from app.config import settings

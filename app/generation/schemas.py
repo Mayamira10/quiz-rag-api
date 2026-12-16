@@ -1,4 +1,3 @@
-#new
 from typing import Literal
 
 from pydantic import BaseModel
@@ -30,6 +29,7 @@ class GeneratedBatch(BaseModel):
 
 # --- Ce que l'API renvoie à l'app mobile ---
 class Citation(BaseModel):
+    chunk_id: str
     doc_id: str
     course: str
     chapter: str

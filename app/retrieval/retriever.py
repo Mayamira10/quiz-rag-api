@@ -1,4 +1,3 @@
-from langchain_core.documents import Document
 from pydantic import BaseModel
 
 from app.config import settings
@@ -80,3 +79,26 @@ def retrieve(
     if results[0][1] > settings.max_vector_distance:
         return []  # hors périmètre
     return [_make(d.page_content, d.metadata, s) for d, s in results[:top_n]]
+
+
+def list_documents() -> list[dict]:
+    """Catalogue des chapitres indexés."""
+    metas = get_vectorstore(with_embeddings=False).get(include=["metadatas"])["metadatas"]
+    docs: dict[str, dict] = {}
+    for m in metas:
+        d = docs.setdefault(
+            m["doc_id"],
+            {"doc_id": m["doc_id"], "course": m["course"], "chapter": m["chapter"],
+             "source": m["source"], "n_chunks": 0},
+        )
+        d["n_chunks"] += 1
+    return sorted(docs.values(), key=lambda d: d["doc_id"])
+
+
+def get_chapter_chunks(doc_id: str) -> list[RetrievedChunk]:
+    """Tous les chunks d'un chapitre, dans l'ordre du cours."""
+    data = get_vectorstore(with_embeddings=False).get(
+        where={"doc_id": doc_id}, include=["documents", "metadatas"]
+    )
+    items = sorted(zip(data["documents"], data["metadatas"]), key=lambda x: x[1]["chunk_index"])
+    return [_make(text, meta) for text, meta in items]

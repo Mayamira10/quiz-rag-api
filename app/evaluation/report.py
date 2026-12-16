@@ -19,6 +19,10 @@ def _pct(x: float) -> str:
     return f"{100 * x:.1f} %"
 
 
+def _opt(x) -> str:
+    return "n/a" if x is None else _pct(x)
+
+
 def _cell(text: str, n: int = 90) -> str:
     return str(text)[:n].replace("|", "/").replace("\n", " ")
 
@@ -69,6 +73,29 @@ def render(retrieval, generation, config) -> str:
                 f"{c['mrr']:.3f} | {_pct(c['doc_hit@1'])} | {_pct(c['chapter_resolution'])} |"
             )
 
+        if r.get("k_values"):  # absent des résultats produits avant ces métriques
+            out += ["", "### Precision@k et Recall@k", "",
+                    "| k | Precision vectoriel | Precision reranking | Recall vectoriel | Recall reranking |",
+                    "|---|---|---|---|---|"]
+            v, rr = r["configs"]["vector"], r["configs"]["rerank"]
+            for k in r["k_values"]:
+                out.append(
+                    f"| {k} | {_opt(v[f'precision@{k}'])} | {_opt(rr[f'precision@{k}'])} | "
+                    f"{_opt(v[f'recall@{k}'])} | {_opt(rr[f'recall@{k}'])} |"
+                )
+            out += ["", "Une question a souvent peu de passages pertinents : la precision@k baisse "
+                        "alors mécaniquement quand k augmente."]
+
+        cp = r.get("context_precision")
+        if cp:
+            out += [
+                "",
+                f"### Context precision (juge LLM, top-{r['top_n']}, {cp['n_judged']} questions)",
+                "",
+                f"- Recherche vectorielle seule : {_opt(cp['vector'])}",
+                f"- Vectoriel + reranking : {_opt(cp['rerank'])}",
+            ]
+
         out += ["", "### Filtre « hors périmètre » (score du meilleur passage)", "", "Score du reranker :", ""]
         g = r["gate_rerank"]
         out += _gate_table(g["rows"], g["current"], g["best"], lambda t: t == int(t) and -6 <= t <= 4, "{:.1f}")
@@ -109,6 +136,8 @@ def render(retrieval, generation, config) -> str:
             f"| Accord du solveur avec la bonne réponse | {_pct(g['solver_agreement'])} |",
             f"| Questions sans réponse possible depuis la source citée | {_pct(g['none_rate'])} |",
             f"| Format mobile respecté (question ≤ 140, propositions ≤ 60 caractères) | {_pct(g['format_ok'])} |",
+            f"| Faithfulness ({g.get('n_judged', 0)} questions jugées) | {_opt(g.get('faithfulness'))} |",
+            f"| Answer relevancy | {_opt(g.get('answer_relevancy'))} |",
             "",
             f"Répartition de la bonne réponse : {g['letters']}",
             f"Répartition des niveaux : {g['levels']}",
@@ -119,6 +148,12 @@ def render(retrieval, generation, config) -> str:
                 out.append(
                     f"- `{f['doc_id']}` {f['citation']} : « {_cell(f['question'], 110)} » "
                     f"(clé {f['key']}, solveur {f['solver']})"
+                )
+        if g.get("unfaithful"):
+            out += ["", "### Affirmations non soutenues par la source", ""]
+            for f in g["unfaithful"][:10]:
+                out.append(
+                    f"- `{f['doc_id']}` « {_cell(f['question'])} » : {_cell('; '.join(f['claims']), 160)}"
                 )
         out.append("")
 

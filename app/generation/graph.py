@@ -68,7 +68,7 @@ def generate(state: QuizState):
         chapter=state["meta"]["chapter"],
         course=state["meta"]["course"],
         request=state["prompt"],
-        n=missing,
+        n=min(missing, 5),
         context=state["context_text"],
         existing=[q.question for q in state["valid"]],
     )
@@ -128,7 +128,7 @@ def finalize(state: QuizState):
                 explanation=q.explanation.strip(),
                 difficulty=q.difficulty,
                 citation=Citation(
-                    doc_id=c.doc_id, course=c.course, chapter=c.chapter,
+                    chunk_id=c.chunk_id, doc_id=c.doc_id, course=c.course, chapter=c.chapter,
                     source=c.source, page_start=c.page_start, page_end=c.page_end,
                 ),
             )

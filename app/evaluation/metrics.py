@@ -49,3 +49,30 @@ def best_row(rows):
     top = max(round(r["balanced_acc"], 6) for r in rows)
     ties = [r for r in rows if round(r["balanced_acc"], 6) == top]
     return ties[len(ties) // 2]
+
+def precision_at_k(flags, k):
+    """Part des k premiers résultats qui sont pertinents."""
+    return sum(flags[:k]) / k if k > 0 else 0.0
+
+
+def recall_at_k(flags, n_relevant, k):
+    """Part de tous les passages pertinents du corpus retrouvés dans les k premiers.
+    None si aucun passage pertinent n'existe (benchmark périmé) : à exclure de la moyenne."""
+    return sum(flags[:k]) / n_relevant if n_relevant else None
+
+
+def average_precision(flags):
+    """Context precision (définition RAGAS) : moyenne des precision@i aux rangs pertinents.
+    Elle est haute quand les passages utiles sont classés en premier."""
+    hits, total = 0, 0.0
+    for i, ok in enumerate(flags, 1):
+        if ok:
+            hits += 1
+            total += hits / i
+    return total / hits if hits else 0.0
+
+
+def mean(values):
+    """Moyenne en ignorant les None ; None s'il ne reste rien."""
+    vals = [v for v in values if v is not None]
+    return sum(vals) / len(vals) if vals else None
